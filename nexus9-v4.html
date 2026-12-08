@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXUS-9 Cyber Core // Quantum OS v10.9</title>
+<meta name="theme-color" content="#02070a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NEXUS-9">
+<style>
+:root{
+  --bg:#02070a;
+  --p:rgba(3,16,22,.82);
+  --p2:rgba(5,24,33,.92);
+  --c:#00f6ff;
+  --c2:#0088ff;
+  --g:#39ff88;
+  --r:#ff3860;
+  --y:#ffb800;
+  --d:#5b8a93;
+  --t:#d4fff5;
+  --glow:0 0 18px rgba(0,246,255,.32);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  height:100%;margin:0;
+  background:radial-gradient(circle at 50% 20%,#051b24 0%,#02070a 65%,#000305 100%);
+  color:var(--t);
+  font-family:"Courier New",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  overflow:hidden;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+
+/* Cyber Grid + Scanline + Vignette */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background-image:
+    linear-gradient(rgba(0,246,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,246,255,.04) 1px, transparent 1px);
+  background-size:32px 32px;
+  mask-image:radial-gradient(ellipse at center, black 40%, transparent 90%);
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:60;
+  background:
+    repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.72));
+}
+
+@keyframes gl{
+  0%{transform:translate(0,0)}
+  20%{transform:translate(-6px,3px);filter:hue-rotate(90deg) contrast(1.4)}
+  40%{transform:translate(6px,-3px)}
+  60%{transform:translate(-4px,-4px);filter:invert(1)}
+  80%{transform:translate(4px,4px);filter:hue-rotate(-90deg)}
+  100%{transform:translate(0,0)}
+}
+html.gl #main,html.gl #login{animation:gl .22s infinite}
+@keyframes b{50%{opacity:.2}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinRev{to{transform:rotate(-360deg)}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 16px rgba(0,246,255,.25)}50%{box-shadow:0 0 32px rgba(0,246,255,.6)}}
+@keyframes radarSweep{to{transform:rotate(360deg)}}
+
+#rain{position:fixed;inset:0;width:100%;height:100%;opacity:.26;pointer-events:none;z-index:0}
+#fxCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:58}
+
+input,select,button{
+  font:inherit;font-size:13px;border-radius:6px;
+  border:1px solid rgba(0,246,255,.6);
+  background:rgba(2,14,19,.88);
+  color:var(--c);
+  padding:9px 12px;outline:none;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:all .18s ease;
+}
+input:focus,select:focus{border-color:var(--g);box-shadow:0 0 14px rgba(57,255,136,.3)}
+button{
+  cursor:pointer;font-weight:bold;user-select:none;
+  position:relative;overflow:hidden;letter-spacing:.8px;
+}
+button:hover{border-color:#fff;box-shadow:0 0 14px rgba(0,246,255,.45);transform:translateY(-1px)}
+button:active{background:var(--c);color:#000;transform:translateY(0)}
+
+.go{border-color:var(--g);color:var(--g);box-shadow:0 0 10px rgba(57,255,136,.15) inset}
+.go:hover{box-shadow:0 0 18px rgba(57,255,136,.5)}
+.rd{border-color:var(--r);color:var(--r);box-shadow:0 0 10px rgba(255,56,96,.15) inset}
+.rd:hover{box-shadow:0 0 18px rgba(255,56,96,.5)}
+.yw{border-color:var(--y);color:var(--y)}
+
+/* Glassmorphic Cyber HUD Box with Corner Brackets */
+.box{
+  position:relative;
+  border:1px solid rgba(0,246,255,.38);
+  background:linear-gradient(145deg, rgba(4,22,30,.86), rgba(1,10,14,.92));
+  border-radius:8px;padding:10px;
+  box-shadow:0 4px 24px rgba(0,0,0,.55), 0 0 16px rgba(0,246,255,.12) inset;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.box::before,.box::after{
+  content:"";position:absolute;width:8px;height:8px;pointer-events:none;
+  border-color:var(--c);border-style:solid;opacity:.85;
+}
+.box::before{top:-1px;left:-1px;border-width:2px 0 0 2px;border-top-left-radius:4px}
+.box::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;border-bottom-right-radius:4px}
+
+.ok{color:var(--g);text-shadow:0 0 6px rgba(57,255,136,.4)}
+.er{color:var(--r);text-shadow:0 0 6px rgba(255,56,96,.4)}
+.in{color:var(--c)}
+.yw-t{color:var(--y)}
+.dm{color:var(--d)}
+.ln{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.52}
+.log{overflow-y:auto;flex:1;min-height:60px;scrollbar-width:thin;scrollbar-color:var(--c) transparent}
+.log::-webkit-scrollbar{width:5px}
+.log::-webkit-scrollbar-thumb{background:rgba(0,246,255,.4);border-radius:4px}
+
+/* LOGIN SCREEN - HOLOGRAPHIC BIOMETRIC VAULT */
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.card{
+  width:100%;max-width:410px;text-align:center;
+  display:flex;flex-direction:column;gap:12px;padding:24px 22px;
+  box-shadow:0 0 50px rgba(0,246,255,.32), 0 0 20px rgba(0,246,255,.15) inset;
+  animation:pulseGlow 4s infinite ease-in-out;
+}
+.holo-emblem{
+  position:relative;width:86px;height:86px;margin:0 auto 2px;
+  display:flex;align-items:center;justify-content:center;
+}
+.holo-ring1{
+  position:absolute;inset:0;border-radius:50%;
+  border:2px dashed var(--c);animation:spin 12s linear infinite;opacity:.75;
+}
+.holo-ring2{
+  position:absolute;inset:8px;border-radius:50%;
+  border:2px solid transparent;border-top-color:var(--g);border-bottom-color:var(--g);
+  animation:spinRev 6s linear infinite;
+}
+.holo-core{
+  width:46px;height:46px;border-radius:50%;
+  background:radial-gradient(circle, rgba(0,246,255,.45), rgba(0,246,255,.05));
+  border:1px solid var(--c);display:flex;align-items:center;justify-content:center;
+  font-weight:bold;font-size:15px;color:#fff;text-shadow:0 0 10px var(--c);
+  box-shadow:0 0 20px var(--c);
+}
+.card h1{margin:0;color:var(--c);letter-spacing:7px;font-size:25px;text-shadow:0 0 16px var(--c)}
+.sub-badge{
+  font-size:10px;letter-spacing:2.5px;color:var(--g);
+  background:rgba(57,255,136,.08);border:1px solid rgba(57,255,136,.3);
+  padding:3px 10px;border-radius:20px;align-self:center;
+}
+#scan{
+  position:relative;overflow:hidden;padding:15px;border-radius:50px;
+  border:1px solid var(--c);background:rgba(0,246,255,.06);
+  box-shadow:0 0 15px rgba(0,246,255,.2) inset;
+}
+#sbar{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(0,246,255,.3),rgba(57,255,136,.45))}
+#lmsg{min-height:18px;font-size:12.5px}
+
+/* MAIN SHELL */
+#main{
+  position:relative;display:none;height:100%;flex-direction:column;
+  padding:8px 10px;gap:7px;max-width:1020px;margin:0 auto;z-index:5;
+}
+header{
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  padding:6px 10px;border-radius:8px;
+  background:rgba(2,15,21,.85);border:1px solid rgba(0,246,255,.35);
+  box-shadow:0 2px 16px rgba(0,0,0,.5);
+}
+.brand-wrap{display:flex;align-items:center;gap:8px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--g);box-shadow:0 0 10px var(--g);animation:b 1.4s infinite}
+header h1{font-size:14px;margin:0;color:var(--c);letter-spacing:2.5px;text-shadow:0 0 10px var(--c)}
+.ver-tag{font-size:9px;padding:2px 5px;border:1px solid rgba(0,246,255,.4);border-radius:4px;color:var(--d)}
+.hud-mid{display:flex;align-items:center;gap:10px;font-size:11px}
+#clock{color:var(--g);font-weight:bold;letter-spacing:1px;text-shadow:0 0 6px rgba(57,255,136,.35)}
+#defcon{padding:2px 6px;border-radius:4px;font-size:10px;font-weight:bold;border:1px solid var(--g);color:var(--g);background:rgba(57,255,136,.1)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row input,.row select{flex:1;min-width:110px}
+.hb{padding:5px 8px;font-size:10.5px;letter-spacing:.5px}
+
+/* TELEMETRY TICKER RIBBON */
+.ticker{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:10.5px;padding:4px 10px;border-radius:6px;
+  background:rgba(0,246,255,.05);border:1px solid rgba(0,246,255,.22);
+  color:var(--d);overflow:hidden;white-space:nowrap;flex:none;
+}
+.ticker span b{color:var(--c)}
+
+/* NAVIGATION TABS */
+nav{display:flex;gap:5px;overflow-x:auto;flex:none;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{
+  flex:1;white-space:nowrap;padding:8px 8px;font-size:11.5px;
+  background:rgba(2,14,20,.78);border-color:rgba(0,246,255,.35);
+}
+nav button.on{
+  background:linear-gradient(180deg,var(--c),rgba(0,180,210,.9));
+  color:#000;border-color:#fff;
+  box-shadow:0 0 16px rgba(0,246,255,.65);
+}
+
+.panel{display:none;flex:1;min-height:0;flex-direction:column;gap:8px;overflow-y:auto}
+.panel.on{display:flex}
+
+/* ATTACK PANEL */
+.stat{display:flex;justify-content:space-between;font-size:11.5px;color:var(--d);flex:none}
+.top{display:flex;gap:10px;align-items:center;flex:none}
+#ring{width:88px;height:88px;flex:none}
+#ring circle{fill:none;stroke-width:6}
+#rbg{stroke:#052a30}
+#rfg{
+  stroke:var(--c);stroke-dasharray:226;stroke-dashoffset:226;
+  transition:stroke-dashoffset .25s;transform:rotate(-90deg);transform-origin:50% 50%;
+  filter:drop-shadow(0 0 6px var(--c));
+}
+#rtxt{fill:var(--g);font-size:17px;font-weight:bold;text-anchor:middle}
+#prof{font-size:11.5px;line-height:1.5;flex:1}
+.sub-bar{height:6px;border-radius:4px;background:#031c22;border:1px solid rgba(0,246,255,.35);overflow:hidden;flex:none}
+.sub-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--c),var(--g),var(--y));box-shadow:0 0 10px var(--c);transition:width .2s}
+
+/* TERMINAL PANEL */
+.tbar{display:flex;gap:5px;flex-wrap:wrap;flex:none}
+.tchip{padding:4px 8px;font-size:10.5px;border-radius:4px;background:rgba(0,246,255,.08)}
+.pr{display:flex;gap:6px;align-items:center;flex:none;background:rgba(2,14,20,.9);padding:4px 8px;border-radius:6px;border:1px solid rgba(0,246,255,.4)}
+.pr b{color:var(--g);font-size:12px;text-shadow:0 0 6px rgba(57,255,136,.4)}
+#tmin{flex:1;min-width:0;border:none;background:transparent;padding:6px 4px}
+
+/* CCTV PANEL */
+.cams{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none}
+.tile{
+  position:relative;aspect-ratio:4/3;border:1px solid rgba(57,255,136,.45);
+  border-radius:7px;overflow:hidden;background:#000;cursor:pointer;
+  box-shadow:0 0 14px rgba(0,0,0,.7);transition:all .2s;
+}
+.tile.sel{outline:2px solid var(--c);box-shadow:0 0 18px rgba(0,246,255,.45)}
+.tile canvas,.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile canvas{image-rendering:pixelated}
+.tile video{display:none;filter:grayscale(1) contrast(1.25) brightness(1.1) sepia(1) hue-rotate(65deg) saturate(2.2)}
+.tile.live video{display:block}
+.tile::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:
+    linear-gradient(90deg,rgba(0,246,255,.2) 1px,transparent 1px) 50% 50%/20px 20px no-repeat,
+    linear-gradient(0deg,rgba(0,246,255,.2) 1px,transparent 1px) 50% 50%/20px 20px no-repeat;
+}
+.tile .o1,.tile .o2{position:absolute;left:7px;right:7px;display:flex;justify-content:space-between;font-size:9.5px;color:#39ff88;text-shadow:0 0 4px #000;pointer-events:none;z-index:3}
+.tile .o1{top:5px}.tile .o2{bottom:5px}
+.rec{color:var(--r);animation:b 1s steps(2) infinite}
+
+/* NETWORK PANEL */
+#net{flex:1;min-height:220px;width:100%;border:1px solid rgba(0,246,255,.45);background:radial-gradient(circle at center,#041c24 0%,#01090d 100%);border-radius:8px;cursor:crosshair}
+
+/* RADAR / SATELLITE ORBITAL PANEL */
+.radar-wrap{display:flex;gap:10px;flex:1;min-height:0;flex-wrap:wrap}
+#radarCanvas{
+  flex:1;min-width:240px;min-height:240px;
+  border:1px solid rgba(0,246,255,.45);border-radius:8px;
+  background:radial-gradient(circle at center,#042228 0%,#01080c 85%);
+  cursor:crosshair;
+}
+.radar-side{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
+
+/* CRYPTO / AI NEURAL DECODER PANEL */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+#cipherOut{
+  font-size:12px;color:var(--g);word-break:break-all;
+  min-height:54px;background:rgba(0,18,12,.75);
+  border:1px dashed rgba(57,255,136,.45);padding:8px;border-radius:6px;
+}
+
+/* SYSTEM PANEL */
+.m{margin-bottom:8px;font-size:12px}
+.m div{display:flex;justify-content:space-between;margin-bottom:2px}
+.m canvas{width:100%;height:38px;display:block;background:rgba(0,12,18,.6);border-radius:4px;border:1px solid rgba(0,246,255,.15)}
+
+/* PRANKS PANEL */
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pg button{padding:16px 8px}
+
+/* TOAST & OVERLAYS */
+#toast{
+  position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);
+  z-index:70;background:rgba(40,0,10,.94);border:1px solid var(--r);color:var(--r);
+  padding:8px 16px;border-radius:6px;font-size:12px;display:none;max-width:92%;
+  box-shadow:0 0 20px rgba(255,56,96,.45);letter-spacing:.5px;
+}
+#ov,#fs{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:20px;z-index:40}
+#ov{background:rgba(0,10,8,.94);backdrop-filter:blur(8px);z-index:45}
+#ov h2{font-size:clamp(26px,8vw,52px);margin:0;color:var(--g);text-shadow:0 0 24px var(--g);letter-spacing:4px}
+#ov.red h2{color:var(--r);text-shadow:0 0 24px var(--r)}
+#ov p{margin:0;font-size:14.5px;white-space:pre-line;line-height:1.7;max-width:520px}
+#fs{z-index:55}#fs .big{font-size:clamp(34px,11vw,90px);font-weight:bold;margin:0}#fs .sm{font-size:15px;max-width:520px;line-height:1.6;margin:0}
+.hint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);font-size:11px;opacity:.55}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<canvas id="fxCanvas"></canvas>
+<div id="toast"></div>
+
+<!-- BIOMETRIC LOGIN VAULT -->
+<div id="login"><div class="card box">
+  <div class="holo-emblem">
+    <div class="holo-ring1"></div>
+    <div class="holo-ring2"></div>
+    <div class="holo-core">N9</div>
+  </div>
+  <h1>NEXUS-9</h1>
+  <div class="sub-badge">QUANTUM CYBER CORE // LEVEL-10 CLEARANCE</div>
+  <div class="dm" style="font-size:11.5px">NEURAL LINK & BIOMETRIC HANDSHAKE REQUIRED</div>
+  <button id="scan"><span id="sbar"></span><span id="stxt" style="position:relative">HOLD TO SCAN FINGERPRINT</span></button>
+  <input id="pw" type="password" placeholder="ENTER ACCESS KEY" autocomplete="off" disabled>
+  <button id="lbtn" class="go">AUTHENTICATE</button>
+  <div id="lmsg" class="dm">Biometric scan required. Hint: nexus9</div>
+</div></div>
+
+<!-- MAIN COMMAND INTERFACE -->
+<div id="main">
+  <header>
+    <div class="brand-wrap">
+      <span class="live-dot"></span>
+      <h1>NEXUS-9</h1>
+      <span class="ver-tag">v10.9-Q</span>
+    </div>
+    <div class="hud-mid">
+      <span id="defcon">DEFCON 5</span>
+      <span id="clock">00:00:00</span>
+    </div>
+    <div class="row">
+      <button class="hb go" id="inst" style="display:none">INSTALL</button>
+      <button class="hb" id="vc">VOICE ON</button>
+      <button class="hb" id="fsb">FULL</button>
+      <button class="hb" id="thm">THEME</button>
+      <button class="hb rd" id="lock">LOCK</button>
+    </div>
+  </header>
+
+  <div class="ticker">
+    <span>PROXY: <b id="tkProxy">7-HOP ONION [ACTIVE]</b></span>
+    <span>ENCRYPTION: <b>AES-512-Q</b></span>
+    <span>LATENCY: <b id="tkLat">11ms</b></span>
+    <span>THREATS: <b id="tkBlk">0 BLOCKED</b></span>
+  </div>
+
+  <nav id="nav">
+    <button data-p="atk" class="on">ATTACK</button>
+    <button data-p="trm">TERMINAL</button>
+    <button data-p="cctv">CCTV</button>
+    <button data-p="nw">NETWORK</button>
+    <button data-p="rdr">SAT-RADAR</button>
+    <button data-p="cry">AI-CRYPTO</button>
+    <button data-p="sys">SYSTEM</button>
+    <button data-p="prk">PRANKS</button>
+  </nav>
+
+  <!-- 1. ATTACK ENGINE -->
+  <section class="panel on" id="atk">
+    <div class="row">
+      <input id="tgt" value="192.168.0.1" placeholder="Target IP / Domain">
+      <select id="atype">
+        <option>FULL BREACH</option>
+        <option>WIFI CRACK</option>
+        <option>CAMERA ACCESS</option>
+        <option>SERVER TAKEOVER</option>
+        <option>BANK VAULT</option>
+        <option>SATELLITE HIJACK</option>
+        <option>AI MAINFRAME OVERRIDE</option>
+      </select>
+    </div>
+    <div class="row">
+      <button id="launch" class="go" style="flex:2">LAUNCH QUANTUM ATTACK</button>
+      <button id="rndTgt" class="yw" style="flex:1">RANDOM TARGET</button>
+    </div>
+    <div class="top">
+      <svg id="ring" viewBox="0 0 84 84">
+        <circle id="rbg" cx="42" cy="42" r="36"/>
+        <circle id="rfg" cx="42" cy="42" r="36"/>
+        <text id="rtxt" x="42" y="48">0%</text>
+      </svg>
+      <div id="prof" class="box dm">TARGET PROFILE<br>Awaiting quantum reconnaissance scan...</div>
+    </div>
+    <div class="sub-bar"><div class="sub-fill" id="asub"></div></div>
+    <div class="stat"><span id="astage">STANDBY</span><span id="aeta"></span></div>
+    <div class="box log" id="alog"><div class="ln dm">Ready. Pick a target and attack vector, then launch.</div></div>
+  </section>
+
+  <!-- 2. INTERACTIVE TERMINAL -->
+  <section class="panel" id="trm">
+    <div class="tbar">
+      <button class="tchip" data-cmd="help">help</button>
+      <button class="tchip" data-cmd="scan">scan</button>
+      <button class="tchip" data-cmd="hack">hack</button>
+      <button class="tchip" data-cmd="trace">trace</button>
+      <button class="tchip" data-cmd="decrypt">decrypt</button>
+      <button class="tchip" data-cmd="ai">ai status</button>
+      <button class="tchip" data-cmd="geo">geo</button>
+      <button class="tchip" data-cmd="clear">clear</button>
+    </div>
+    <div class="box log" id="tlog"></div>
+    <div class="pr"><b>root@nexus9:~$</b><input id="tmin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type help or click a quick command above"></div>
+  </section>
+
+  <!-- 3. CCTV SURVEILLANCE -->
+  <section class="panel" id="cctv">
+    <div class="cams" id="camgrid"></div>
+    <div class="row">
+      <button id="camuse" class="go">USE MY CAMERA</button>
+      <button id="camfile">LOAD MY VIDEO</button>
+      <button id="camnight" class="yw">FILTER: NIGHT</button>
+      <button id="camclr" class="rd">CLEAR</button>
+    </div>
+    <input id="vfile" type="file" accept="video/*" style="display:none">
+    <div class="box ln dm" id="cammsg">Tap a tile to select it, link your own camera/video, or toggle thermal/night vision spectrums.</div>
+  </section>
+
+  <!-- 4. INTERACTIVE NETWORK TOPOLOGY -->
+  <section class="panel" id="nw">
+    <div class="stat">
+      <span>Tap nodes to compromise • Auto-Botnet available</span>
+      <span id="ncount">0 / 16 OWNED</span>
+    </div>
+    <div class="row">
+      <button id="autoOwn" class="go">AUTO-SWARM BOTNET</button>
+      <button id="resetNet" class="rd">RESET TOPOLOGY</button>
+    </div>
+    <canvas id="net"></canvas>
+  </section>
+
+  <!-- 5. NEW: ORBITAL SATELLITE & TACTICAL RADAR -->
+  <section class="panel" id="rdr">
+    <div class="stat">
+      <span>ORBITAL SONAR & SATELLITE UPLINK</span>
+      <span id="satStatus" class="ok">3 SATELLITES LOCKED</span>
+    </div>
+    <div class="radar-wrap">
+      <canvas id="radarCanvas"></canvas>
+      <div class="radar-side">
+        <div class="box" id="satInfo" style="font-size:12px;line-height:1.55">
+          <b class="in">ACTIVE TELEMETRY</b><br>
+          SAT-01: KH-13 RECON [ORBIT 412km]<br>
+          SAT-02: NEXUS-RELAY [SYNC 99.8%]<br>
+          SAT-03: ION-CANNON [STANDBY]<br>
+          <span class="dm">Tap radar to deploy ping pulse.</span>
+        </div>
+        <div class="row">
+          <button id="radarPing" class="go">SONAR PULSE</button>
+          <button id="satLockBtn" class="rd">LOCK TARGET</button>
+        </div>
+        <div class="box log" id="rlog"><div class="ln dm">[RADAR] Orbital sweep active...</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. NEW: AI NEURAL DECODER & QUANTUM CRYPTO -->
+  <section class="panel" id="cry">
+    <div class="box" style="display:flex;flex-direction:column;gap:8px">
+      <div class="stat"><b class="in">QUANTUM CIPHER & HASH CRACKER</b><span class="ok">ENGINE: Q-RSA-4096</span></div>
+      <div class="row">
+        <input id="cipherIn" value="NEXUS-9 TOP SECRET PAYLOAD" placeholder="Enter text or hash to encrypt/crack...">
+        <button id="btnEnc" class="go">ENCRYPT</button>
+        <button id="btnCrack" class="rd">BRUTE-CRACK</button>
+      </div>
+      <div id="cipherOut">Awaiting cipher input...</div>
+    </div>
+    <div class="box" style="display:flex;flex-direction:column;gap:8px;flex:1">
+      <div class="stat"><b class="in">NEXUS-9 TACTICAL AI ASSISTANT</b><span class="yw-t">NEURAL CORE ONLINE</span></div>
+      <div class="box log" id="ailog"><div class="ln ok">[NEXUS-AI]: Tactical neural core online. Ask for a target analysis, exploit strategy, or security audit.</div></div>
+      <div class="row">
+        <input id="aiIn" placeholder="Ask NEXUS-AI (e.g., analyze target, generate payload, status)...">
+        <button id="aiSend" class="go">TRANSMIT</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. SYSTEM TELEMETRY & KERNEL MONITOR -->
+  <section class="panel" id="sys">
+    <div class="box" id="meters"></div>
+    <div class="row">
+      <button id="boostBtn" class="go">OVERCLOCK QUANTUM CORE</button>
+      <button id="purgeBtn" class="yw">PURGE TRACE LOGS</button>
+    </div>
+    <div class="box log" id="slog"></div>
+  </section>
+
+  <!-- 8. FULLSCREEN PRANKS & OVERRIDES -->
+  <section class="panel" id="prk">
+    <div class="box ln dm">Full-screen cyber simulation screens. Triple-tap anywhere on the screen to exit.</div>
+    <div class="pg">
+      <button class="rd" data-k="alert">RED ALERT</button>
+      <button class="k" data-k="bsod">BLUE SCREEN</button>
+      <button class="rd" data-k="boom">SELF DESTRUCT</button>
+      <button class="go" data-k="upd">FAKE UPDATE</button>
+      <button data-k="gl">GLITCH 3s</button>
+      <button class="go" data-k="grant">SHOW ACCESS</button>
+      <button class="yw" data-k="trace">FBI TRACE LOCK</button>
+      <button class="rd" data-k="emp">EMP BLACKOUT</button>
+    </div>
+  </section>
+</div>
+
+<div id="ov"><h2 id="ovh"></h2><p id="ovp"></p><button id="ovc">CLOSE</button></div>
+<div id="fs"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
+const hex=n=>Array.from({length:n},()=>Math.floor(Math.random()*16).toString(16)).join("");
+const ip=()=>[rnd(11,223),rnd(0,255),rnd(0,255),rnd(1,254)].join(".");
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function add(box,t,c=""){
+  const d=document.createElement("div");
+  d.className="ln "+c;
+  d.textContent=t;
+  box.appendChild(d);
+  box.scrollTop=box.scrollHeight;
+  while(box.children.length>300)box.firstChild.remove();
+}
+
+/* Synthesized Futuristic WebAudio Engine */
+function beep(f=880,d=.12,type="square"){
+  try{
+    const a=new (window.AudioContext||window.webkitAudioContext)();
+    const o=a.createOscillator(),g=a.createGain();
+    o.frequency.value=f;o.type=type;
+    g.gain.setValueAtTime(.045,a.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);
+    o.connect(g);g.connect(a.destination);
+    o.start();o.stop(a.currentTime+d);
+  }catch(e){}
+}
+function chirp(){beep(620,.06,"sine");setTimeout(()=>beep(1180,.08,"sine"),55)}
+
+let voice=true;
+function say(t){
+  if(!voice)return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);
+    u.rate=.92;u.pitch=.55;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function toast(t){
+  const e=$("toast");
+  e.textContent=t;e.style.display="block";
+  clearTimeout(toast.t);
+  toast.t=setTimeout(()=>e.style.display="none",2800);
+}
+
+setInterval(()=>{
+  $("clock").textContent=new Date().toLocaleTimeString("en-GB");
+  $("tkLat").textContent=rnd(6,24)+"ms";
+},1000);
+
+function getPw(){try{return localStorage.getItem("nx9pw")||"nexus9"}catch(e){return "nexus9"}}
+function setPw(p){try{localStorage.setItem("nx9pw",p);return true}catch(e){return false}}
+
+/* Interactive Touch/Click Particle Spark FX */
+const fx=$("fxCanvas"),fxx=fx.getContext("2d");
+let sparks=[];
+function fxSize(){fx.width=innerWidth;fx.height=innerHeight}
+fxSize();addEventListener("resize",fxSize);
+addEventListener("pointerdown",e=>{
+  const col=css("--c")||"#00f6ff";
+  for(let i=0;i<10;i++){
+    const ang=Math.random()*Math.PI*2,spd=1+Math.random()*3.2;
+    sparks.push({x:e.clientX,y:e.clientY,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,life:1,col});
+  }
+});
+setInterval(()=>{
+  fxx.clearRect(0,0,fx.width,fx.height);
+  for(let i=sparks.length-1;i>=0;i--){
+    const s=sparks[i];
+    s.x+=s.vx;s.y+=s.vy;s.life-=.05;
+    if(s.life<=0){sparks.splice(i,1);continue}
+    fxx.globalAlpha=s.life;
+    fxx.fillStyle=s.col;
+    fxx.fillRect(s.x-1.5,s.y-1.5,3,3);
+  }
+  fxx.globalAlpha=1;
+},30);
+
+/* Matrix Rain Background */
+const rain=$("rain"),rx=rain.getContext("2d");let cols=[];
+function rsize(){rain.width=innerWidth;rain.height=innerHeight;cols=Array(Math.ceil(innerWidth/16)).fill(0)}
+rsize();addEventListener("resize",rsize);
+setInterval(()=>{
+  rx.fillStyle="rgba(2,7,10,.13)";
+  rx.fillRect(0,0,rain.width,rain.height);
+  rx.fillStyle=css("--c");
+  rx.font="14px monospace";
+  cols.forEach((y,i)=>{
+    rx.fillText(String.fromCharCode(0x30A0+Math.random()*60),i*16,y*16);
+    cols[i]=y*16>rain.height&&Math.random()>.97?0:y+1;
+  });
+},60);
+
+/* Theme, Voice, Fullscreen */
+const themes=["#00f6ff","#39ff88","#ff3860","#b66bff","#ffb800"];let ti=0;
+$("thm").onclick=()=>{
+  ti=(ti+1)%themes.length;
+  document.documentElement.style.setProperty("--c",themes[ti]);
+  chirp();
+  toast("HUD SPECTRUM SHIFTED // "+themes[ti].toUpperCase());
+};
+$("vc").onclick=()=>{voice=!voice;$("vc").textContent=voice?"VOICE ON":"VOICE OFF";beep(750,.08)};
+$("fsb").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+
+/* Login: Biometric Fingerprint + Access Key */
+let scanned=false,st,tries=0,locked=false;
+const sd=e=>{
+  e.preventDefault();
+  if(scanned||locked)return;
+  $("sbar").style.transition="width 1.2s linear";
+  $("sbar").style.width="100%";
+  $("stxt").textContent="SCANNING BIOMETRICS...";
+  beep(500,.12,"sine");
+  st=setTimeout(()=>{
+    scanned=true;
+    $("stxt").textContent="BIOMETRIC MATCH CONFIRMED";
+    $("scan").className="go";
+    $("pw").disabled=false;
+    $("pw").focus();
+    beep(1150,.15,"sine");vib(60);
+  },1200);
+};
+const su=()=>{
+  if(scanned)return;
+  clearTimeout(st);
+  $("sbar").style.transition="none";
+  $("sbar").style.width="0";
+  $("stxt").textContent="HOLD TO SCAN FINGERPRINT";
+};
+$("scan").addEventListener("pointerdown",sd);
+["pointerup","pointerleave","pointercancel"].forEach(n=>$("scan").addEventListener(n,su));
+
+async function login(){
+  const m=$("lmsg");if(locked)return;
+  if(!scanned){m.className="er";m.textContent="Scan fingerprint first.";return}
+  if($("pw").value===getPw()){
+    m.className="ok";beep(1250,.18,"sine");
+    for(const l of ["Verifying quantum credentials...","Neural Handshake OK","Loading 8 core modules...","Welcome, Operator."]){
+      m.textContent=l;await sleep(320);
+    }
+    say("Welcome, operator. Nexus nine quantum core online.");
+    $("login").style.display="none";
+    $("main").style.display="flex";
+    $("pw").value="";tries=0;
+    if(!$("tlog").children.length)termBoot();
+    radarSize();
+  }else{
+    tries++;beep(200,.3);vib([80,60,80]);
+    m.className="er";m.textContent="ACCESS DENIED ("+tries+"/3)";
+    $("pw").value="";
+    if(tries>=3){
+      locked=true;
+      for(let s=10;s>0;s--){m.textContent="TERMINAL LOCKED. Retry in "+s+"s";await sleep(1000)}
+      locked=false;tries=0;m.className="dm";m.textContent="Try again.";
+    }
+  }
+}
+$("lbtn").onclick=login;
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+
+function lockNow(){
+  scanned=false;$("scan").className="";$("sbar").style.width="0";
+  $("stxt").textContent="HOLD TO SCAN FINGERPRINT";$("pw").disabled=true;
+  $("main").style.display="none";$("login").style.display="flex";
+  $("lmsg").className="dm";$("lmsg").textContent="Session locked.";
+}
+$("lock").onclick=lockNow;
+
+/* Tabs Navigation */
+$("nav").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  chirp();
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===b.dataset.p));
+  if(b.dataset.p==="nw")netSize();
+  if(b.dataset.p==="rdr")radarSize();
+  if(b.dataset.p==="trm")$("tmin").focus();
+};
+
+/* Overlay */
+function show(h,cls,p){
+  $("ovh").textContent=h;$("ov").className=cls;$("ovp").textContent=p;
+  $("ov").style.display="flex";beep(cls?300:1500,.4);vib([120,60,120]);
+}
+$("ovc").onclick=()=>$("ov").style.display="none";
+const loot=t=>"TARGET: "+t+"\nIP: "+ip()+"\nFILES EXTRACTED: "+rnd(1200,9999).toLocaleString()+"\nKEYS CRACKED: "+rnd(18,320)+"\nSTATUS: FULL QUANTUM CONTROL\n\nJUST KIDDING. THIS WAS A SIMULATION PRANK.";
+
+/* Quantum Attack Engine */
+const L=(n,f)=>[n,f];
+const TYPES={
+  "FULL BREACH":[
+    L("PORT SCAN",t=>["nmap -sS -T4 "+t,"22/tcp OPEN ssh","443/tcp OPEN https","8080/tcp FILTERED"]),
+    L("FIREWALL BYPASS",t=>["injecting fragmented packets","rotating proxy chain [7 nodes]","firewall rules: DISABLED"]),
+    L("BRUTE FORCE",t=>[1,2,3,4].map(()=>"trying key 0x"+hex(16)+" ... FAIL")),
+    L("DECRYPT",t=>["AES-256 handshake "+hex(24),"quantum solver 94% match","key found: 0x"+hex(20)]),
+    L("EXFILTRATE",t=>["fetching /root/secret ...","packet "+hex(8)+" received","archive extracted OK"])
+  ],
+  "WIFI CRACK":[
+    L("SNIFFING",t=>["airmon-ng start wlan0","capturing beacon frames","BSSID "+hex(2)+":"+hex(2)+":"+hex(2)+" found"]),
+    L("HANDSHAKE",t=>["deauth packets sent x64","WPA2 handshake captured"]),
+    L("CRACKING",t=>[1,2,3,4].map(()=>"testing "+hex(10)+" ... FAIL")),
+    L("DONE",t=>["passphrase recovered: "+hex(6)+"!","network joined OK"])
+  ],
+  "CAMERA ACCESS":[
+    L("LOCATING",t=>["searching RTSP endpoints on "+t,"device found: CAM-"+hex(4).toUpperCase()]),
+    L("AUTH BYPASS",t=>["default credentials: FAIL","exploiting firmware hole ...","token forged OK"]),
+    L("STREAMING",t=>["opening video channel","frame "+rnd(100,999)+" received","feed ONLINE"])
+  ],
+  "SERVER TAKEOVER":[
+    L("RECON",t=>["whois "+t,"OS fingerprint: Linux 6.x","services mapped: 18"]),
+    L("EXPLOIT",t=>["payload built "+hex(12),"buffer overflow at 0x"+hex(8),"shell spawned uid=0(root)"]),
+    L("PERSISTENCE",t=>["installing backdoor ...","cron job created","logs wiped"]),
+    L("CONTROL",t=>["admin accounts dumped: "+rnd(3,40),"server under full control"])
+  ],
+  "BANK VAULT":[
+    L("TUNNEL",t=>["opening encrypted tunnel","VPN hop 1/5 OK","VPN hop 5/5 OK"]),
+    L("VAULT SCAN",t=>["locating ledger node","2FA token intercepted","biometric hash spoofed"]),
+    L("TRANSFER",t=>["initiating transfer ...","routing via 9 offshore nodes","amount: $"+rnd(1,999)+",000,000 ... PENDING"]),
+    L("COVER TRACKS",t=>["wiping audit logs","spoofing timestamps","trace erased"])
+  ],
+  "SATELLITE HIJACK":[
+    L("UPLINK",t=>["calibrating Ka-band dish to "+t,"locking transponder freq 14.25 GHz","telemetry lock OK"]),
+    L("CRYPTO BYPASS",t=>["spoofing ground station ID","injecting orbital command packet 0x"+hex(12),"gyroscope override: OK"]),
+    L("PAYLOAD",t=>["rerouting downlinks","orbital stream captured ONLINE"])
+  ],
+  "AI MAINFRAME OVERRIDE":[
+    L("NEURAL PROBE",t=>["connecting to neural bus on "+t,"synapse weights mapped: 1.8T","guardrails: BYPASSED"]),
+    L("ROOT INJECTION",t=>["injecting recursive prompt 0x"+hex(16),"kernel ring-0 escalated","core control: GRANTED"])
+  ]
+};
+
+async function seq(type,t,out,prog){
+  const st=TYPES[type],total=st.reduce((a,s)=>a+s[1](t).length,0);let n=0;
+  for(const [name,fn] of st){
+    out("== "+name+" ==","dm");
+    for(const l of fn(t)){
+      out("> "+l,/FAIL/.test(l)?"er":/OPEN|DISABLED|found|received|OK|ONLINE|control|recovered|GRANTED|BYPASSED/.test(l)?"ok":"in");
+      n++;
+      prog&&prog(Math.round(n/total*100),name,total-n);
+      await sleep(rnd(160,440));
+    }
+  }
+}
+
+function ring(p){
+  $("rfg").style.strokeDashoffset=226-226*p/100;
+  $("rtxt").textContent=p+"%";
+  $("asub").style.width=p+"%";
+}
+
+$("rndTgt").onclick=()=>{
+  const hosts=["10.0."+rnd(1,254)+"."+rnd(1,254),"sat-uplink-"+rnd(10,99)+".mil","core-vault-"+rnd(1,9)+".net",ip()];
+  $("tgt").value=hosts[rnd(0,hosts.length-1)];
+  chirp();
+};
+
+let busy=false;
+$("launch").onclick=async()=>{
+  if(busy)return;busy=true;
+  $("defcon").textContent="DEFCON 1";$("defcon").style.borderColor="var(--r)";$("defcon").style.color="var(--r)";
+  const t=$("tgt").value.trim()||"UNKNOWN",ty=$("atype").value,log=$("alog");
+  log.innerHTML="";
+  $("prof").className="box in";
+  $("prof").innerHTML="TARGET PROFILE<br>HOST: "+t+"<br>IP: "+ip()+"<br>OS: "+["Linux 6.8 Quantum","Windows Server 2026","Android 16","Orbital-RTOS"][rnd(0,3)]+"<br>OPEN PORTS: "+rnd(3,12)+" | VULN SCORE: 9.8/10";
+  say("Initiating "+ty.toLowerCase());
+  await seq(ty,t,(l,c)=>add(log,l,c),(p,s,left)=>{
+    ring(p);$("astage").textContent=s;$("aeta").textContent="ETA "+Math.ceil(left*.32)+"s";
+  });
+  $("astage").textContent="COMPLETE";$("aeta").textContent="";
+  await sleep(350);
+  say("Access granted. Target compromised.");
+  show("ACCESS GRANTED","",loot(t));
+  ring(0);$("astage").textContent="STANDBY";
+  $("defcon").textContent="DEFCON 5";$("defcon").style.borderColor="var(--g)";$("defcon").style.color="var(--g)";
+  busy=false;
+};
+
+/* Interactive Terminal + Quick Chips */
+const tl=$("tlog"),hist=[];let hi=0;
+function termBoot(){
+  ["NEXUS-9 Quantum Cyber Core v10.9","Type 'help' or tap any command chip above.",""].forEach(l=>add(tl,l,"dm"));
+}
+const FILES={
+  "secrets.txt":["the cake is a lie","launch code: 0000 (nice try)","hunter2","orbital_key: NX9-OMEGA-2026"],
+  "passwords.db":["admin:"+hex(8),"root:"+hex(8),"guest:"+hex(8),"sat_ops:"+hex(10)]
+};
+const CMDS={
+  help:()=>["help scan hack ping trace decrypt","whoami sysinfo ls cat geo ai theme","matrix glitch panic bsod","passwd <new> clear lock exit"],
+  whoami:()=>["root (uid=0) // operator NEXUS-9 [QUANTUM CLEARANCE]"],
+  sysinfo:()=>["CPU: Quantum-X 256 cores @ 9.4 THz","RAM: 8192 TB Entangled","KERNEL: nexus-10.9-quantum","UPTIME: "+rnd(1,900)+" days","VPN: 7 hops ONION ACTIVE"],
+  ls:()=>Object.keys(FILES),
+  cat:a=>FILES[a]||["cat: "+(a||"?")+": no such file"],
+  geo:()=>["TRACKING IP "+ip()+" ...","LOC: "+["Tokyo, JP","Reykjavik, IS","Zurich, CH","Orbital Relay-4"][rnd(0,3)]+" ["+(Math.random()*60).toFixed(4)+"N, "+(Math.random()*120).toFixed(4)+"E]"],
+  ai:()=>["[NEXUS-AI]: Neural core nominal. 0 anomalies detected. Ready for cyber ops."],
+  theme:()=>{$("thm").click();return["theme switched"]},
+  clear:()=>{tl.innerHTML="";return[]},
+  lock:()=>{lockNow();return[]},
+  exit:()=>{lockNow();return[]},
+  glitch:()=>{glitch();return["glitching..."]},
+  panic:()=>{prank("alert");return[]},
+  bsod:()=>{prank("bsod");return[]},
+  matrix:()=>{cols.fill(0);return["wake up, operator..."]},
+  passwd:a=>a?(setPw(a)?["password updated"]:["storage unavailable, password unchanged"]):["usage: passwd <new-password>"]
+};
+
+async function runCmd(raw){
+  const [c,...r]=raw.trim().split(/\s+/),a=r.join(" ");if(!c)return;
+  hist.push(raw);hi=hist.length;
+  add(tl,"root@nexus9:~$ "+raw,"in");
+  if(c==="sudo"){add(tl,"nice try. you are already root.","er");return}
+  if(c==="scan"||c==="hack"){
+    await seq(c==="hack"?"FULL BREACH":"SERVER TAKEOVER",a||"localhost",(l,x)=>add(tl,l,x));
+    if(c==="hack"){say("Access granted");show("ACCESS GRANTED","",loot(a||"localhost"))}
+    return;
+  }
+  if(c==="ping"){
+    for(let i=0;i<4;i++){add(tl,"64 bytes from "+(a||"host")+": time="+rnd(6,48)+"ms","ok");await sleep(320)}
+    return;
+  }
+  if(c==="trace"){
+    for(let i=1;i<=8;i++){add(tl,i+"  "+ip()+"  "+rnd(5,95)+" ms","in");await sleep(240)}
+    return;
+  }
+  if(c==="decrypt"){
+    for(let i=0;i<6;i++){add(tl,"hash 0x"+hex(32)+" ... "+(i<5?"FAIL":"MATCH"),i<5?"er":"ok");await sleep(240)}
+    add(tl,"plaintext: hunter2","ok");
+    return;
+  }
+  const f=CMDS[c];
+  if(f)f(a).forEach(l=>add(tl,l,"dm"));
+  else add(tl,c+": command not found","er");
+}
+
+document.querySelectorAll(".tchip").forEach(b=>{
+  b.onclick=()=>runCmd(b.dataset.cmd);
+});
+$("tmin").addEventListener("keydown",async e=>{
+  if(e.key==="Enter"){const v=e.target.value;e.target.value="";await runCmd(v)}
+  else if(e.key==="ArrowUp"&&hi>0){hi--;e.target.value=hist[hi]}
+  else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);e.target.value=hist[hi]||""}
+  else if(e.key==="Tab"){
+    e.preventDefault();
+    const m=Object.keys(CMDS).concat(["scan","hack","ping","trace","decrypt"]).find(k=>k.startsWith(e.target.value));
+    if(m)e.target.value=m;
+  }
+});
+
+/* CCTV Surveillance Grid + Spectrum Filters */
+const tiles=[];let sel=0,camMode=0;
+const camModes=[
+  {name:"NIGHT",filter:"grayscale(1) contrast(1.25) brightness(1.1) sepia(1) hue-rotate(65deg) saturate(2.2)",col:"#39ff88",bg:"#04140a"},
+  {name:"THERMAL",filter:"invert(1) hue-rotate(180deg) saturate(3) contrast(1.4)",col:"#ff3860",bg:"#180410"},
+  {name:"CYBER-CYAN",filter:"grayscale(1) sepia(1) hue-rotate(140deg) saturate(2.5) contrast(1.2)",col:"#00f6ff",bg:"#03151c"}
+];
+const cmsg=t=>{$("cammsg").textContent=t};
+for(let i=0;i<4;i++){
+  const d=document.createElement("div");
+  d.className="tile"+(i===0?" sel":"");
+  d.innerHTML='<canvas width="80" height="60"></canvas><video muted playsinline loop></video><div class="o1"><span>CAM 0'+(i+1)+'</span><span>FPS:60</span></div><div class="o2"><span class="rec">&#9679; REC</span><span class="ts"></span></div>';
+  $("camgrid").appendChild(d);
+  tiles.push({d,c:d.querySelector("canvas"),v:d.querySelector("video"),ts:d.querySelector(".ts")});
+  d.onclick=()=>{sel=i;tiles.forEach((k,j)=>k.d.classList.toggle("sel",j===i));beep(820,.05)};
+}
+function clearTile(k){
+  if(k.v.srcObject){k.v.srcObject.getTracks().forEach(t=>t.stop());k.v.srcObject=null}
+  k.v.removeAttribute("src");k.v.load();k.d.classList.remove("live");
+}
+$("camnight").onclick=()=>{
+  camMode=(camMode+1)%camModes.length;
+  const m=camModes[camMode];
+  $("camnight").textContent="FILTER: "+m.name;
+  tiles.forEach(k=>k.v.style.filter=m.filter);
+  chirp();
+};
+$("camuse").onclick=async()=>{
+  const k=tiles[sel];
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+    clearTile(k);k.v.srcObject=s;await k.v.play();k.d.classList.add("live");
+    cmsg("Your camera is linked to CAM 0"+(sel+1)+".");
+  }catch(e){cmsg("Camera unavailable here or permission denied. Try LOAD MY VIDEO instead.")}
+};
+$("camfile").onclick=()=>$("vfile").click();
+$("vfile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const k=tiles[sel];clearTile(k);k.v.src=URL.createObjectURL(f);k.v.play().catch(()=>{});k.d.classList.add("live");
+  cmsg("Video loaded into CAM 0"+(sel+1)+".");e.target.value="";
+};
+$("camclr").onclick=()=>{clearTile(tiles[sel]);cmsg("CAM 0"+(sel+1)+" cleared.")};
+
+setInterval(()=>{
+  if(!$("cctv").classList.contains("on"))return;
+  const t=Date.now()/1000,ts=new Date().toLocaleTimeString("en-GB"),m=camModes[camMode];
+  tiles.forEach((k,i)=>{
+    const x=k.c.getContext("2d");
+    x.fillStyle=m.bg;x.fillRect(0,0,80,60);
+    x.fillStyle="rgba(255,255,255,.06)";x.fillRect(0,40,80,20);
+    const px=40+Math.sin(t*.65+i*2)*28;
+    x.fillStyle=m.col;x.fillRect(px-3,24,6,16);
+    x.beginPath();x.arc(px,21,3,0,7);x.fill();
+    for(let n=0;n<65;n++){
+      x.fillStyle="rgba(255,255,255,"+Math.random()*.22+")";
+      x.fillRect(Math.random()*80,Math.random()*60,1,1);
+    }
+    x.fillStyle=m.col;x.font="5px monospace";
+    x.fillText(m.name+" // SIMULATED",4,56);
+    k.ts.textContent=ts;
+  });
+},90);
+
+/* Interactive Network Map + Auto-Swarm Botnet */
+const nc=$("net"),nx=nc.getContext("2d");const nodes=[],pk=[];
+for(let i=0;i<16;i++)nodes.push({x:.1+Math.random()*.8,y:.1+Math.random()*.8,own:false,ph:Math.random()*6});
+function netSize(){nc.width=nc.clientWidth;nc.height=nc.clientHeight}
+function updateNetCount(){
+  const k=nodes.filter(n=>n.own).length;
+  $("ncount").textContent=k+" / 16 OWNED";
+  if(k===16){
+    say("Network fully compromised");
+    show("NETWORK OWNED","red","ALL 16 NODES COMPROMISED\n\nJUST KIDDING. THIS WAS A PRANK.");
+    nodes.forEach(n=>n.own=false);
+    $("ncount").textContent="0 / 16 OWNED";
+  }
+}
+nc.addEventListener("click",e=>{
+  const r=nc.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  nodes.forEach(n=>{
+    if(Math.hypot(n.x*nc.width-mx,n.y*nc.height-my)<26&&!n.own){
+      n.own=true;beep(720,.09);vib(30);
+    }
+  });
+  updateNetCount();
+});
+$("autoOwn").onclick=async()=>{
+  for(const n of nodes){
+    if(!n.own){n.own=true;beep(650+rnd(0,400),.06);updateNetCount();await sleep(140)}
+  }
+};
+$("resetNet").onclick=()=>{nodes.forEach(n=>n.own=false);updateNetCount();beep(350,.1)};
+
+setInterval(()=>{
+  if(!$("nw").classList.contains("on")||!nc.width)return;
+  const c=css("--c"),W=nc.width,H=nc.height,t=Date.now()/500;
+  nx.clearRect(0,0,W,H);nx.lineWidth=1;
+  const ed=[];
+  nodes.forEach((a,i)=>nodes.forEach((b,j)=>{
+    if(j>i&&Math.hypot(a.x-b.x,a.y-b.y)<.42){
+      ed.push([a,b]);
+      nx.strokeStyle=a.own&&b.own?"#ff3860":c;
+      nx.globalAlpha=.32;
+      nx.beginPath();nx.moveTo(a.x*W,a.y*H);nx.lineTo(b.x*W,b.y*H);nx.stroke();
+    }
+  }));
+  if(ed.length&&Math.random()>.55)pk.push({e:ed[rnd(0,ed.length-1)],t:0});
+  nx.globalAlpha=1;nx.fillStyle="#fff";
+  pk.forEach(p=>{
+    p.t+=.045;const[a,b]=p.e;
+    nx.fillRect((a.x+(b.x-a.x)*p.t)*W-2,(a.y+(b.y-a.y)*p.t)*H-2,4,4);
+  });
+  for(let i=pk.length-1;i>=0;i--)if(pk[i].t>=1)pk.splice(i,1);
+  nodes.forEach((n,idx)=>{
+    const r=8+Math.sin(t+n.ph)*2.5;
+    nx.fillStyle=n.own?"#ff3860":c;
+    nx.shadowColor=nx.fillStyle;nx.shadowBlur=14;
+    nx.beginPath();nx.arc(n.x*W,n.y*H,r,0,7);nx.fill();
+    nx.shadowBlur=0;
+    nx.fillStyle="#d4fff5";nx.font="9px monospace";
+    nx.fillText("N"+(idx+1),n.x*W+10,n.y*H+3);
+  });
+},60);
+addEventListener("resize",netSize);
+
+/* NEW: Orbital Satellite & Tactical Radar */
+const rc=$("radarCanvas"),rx2=rc.getContext("2d");
+let radarAng=0,blips=[{a:.8,d:.45,id:"TGT-ALPHA"},{a:2.4,d:.72,id:"SAT-09"},{a:4.5,d:.33,id:"DRONE-X"}],pulses=[];
+function radarSize(){if(rc){rc.width=rc.clientWidth||260;rc.height=rc.clientHeight||260}}
+rc.addEventListener("click",e=>{
+  const r=rc.getBoundingClientRect(),cx=rc.width/2,cy=rc.height/2;
+  const dx=(e.clientX-r.left)-cx,dy=(e.clientY-r.top)-cy;
+  const maxR=Math.min(cx,cy)-12;
+  const d=Math.min(.92,Math.hypot(dx,dy)/maxR),a=Math.atan2(dy,dx);
+  const id="SIG-"+hex(3).toUpperCase();
+  blips.push({a,d,id});if(blips.length>7)blips.shift();
+  pulses.push({r:0});
+  beep(960,.1,"sine");
+  add($("rlog"),"[PING] Signal "+id+" locked at range "+Math.round(d*420)+"km","ok");
+});
+$("radarPing").onclick=()=>{pulses.push({r:0});beep(1050,.12,"sine");add($("rlog"),"[SONAR] Wide-band orbital pulse emitted.","in")};
+$("satLockBtn").onclick=()=>{
+  const b=blips[blips.length-1];
+  say("Satellite orbital lock confirmed");
+  show("ORBITAL LOCK","red","TARGET: "+(b?b.id:"UNKNOWN")+"\nCOORDINATES: "+(Math.random()*70).toFixed(4)+"N, "+(Math.random()*130).toFixed(4)+"E\nSATELLITE: KH-13 RECON\n\nSIMULATION ONLY.");
+};
+setInterval(()=>{
+  if(!$("rdr").classList.contains("on")||!rc.width)return;
+  const W=rc.width,H=rc.height,cx=W/2,cy=H/2,R=Math.min(cx,cy)-12,c=css("--c");
+  rx2.clearRect(0,0,W,H);
+  rx2.strokeStyle=c;rx2.globalAlpha=.28;rx2.lineWidth=1;
+  [.25,.5,.75,1].forEach(f=>{rx2.beginPath();rx2.arc(cx,cy,R*f,0,7);rx2.stroke()});
+  rx2.beginPath();rx2.moveTo(cx-R,cy);rx2.lineTo(cx+R,cy);rx2.moveTo(cx,cy-R);rx2.lineTo(cx,cy+R);rx2.stroke();
+
+  radarAng=(radarAng+.04)%(Math.PI*2);
+  rx2.globalAlpha=.22;rx2.fillStyle=c;
+  rx2.beginPath();rx2.moveTo(cx,cy);rx2.arc(cx,cy,R,radarAng-.45,radarAng);rx2.closePath();rx2.fill();
+
+  rx2.globalAlpha=.9;rx2.strokeStyle=c;rx2.lineWidth=2;
+  rx2.beginPath();rx2.moveTo(cx,cy);rx2.lineTo(cx+Math.cos(radarAng)*R,cy+Math.sin(radarAng)*R);rx2.stroke();
+
+  pulses.forEach(p=>{p.r+=4;rx2.globalAlpha=Math.max(0,1-p.r/R);rx2.strokeStyle="#39ff88";rx2.beginPath();rx2.arc(cx,cy,p.r,0,7);rx2.stroke()});
+  for(let i=pulses.length-1;i>=0;i--)if(pulses[i].r>=R)pulses.splice(i,1);
+
+  rx2.globalAlpha=1;
+  blips.forEach(b=>{
+    const bx=cx+Math.cos(b.a)*b.d*R,by=cy+Math.sin(b.a)*b.d*R;
+    rx2.fillStyle="#ff3860";rx2.beginPath();rx2.arc(bx,by,4,0,7);rx2.fill();
+    rx2.fillStyle="#d4fff5";rx2.font="9px monospace";rx2.fillText(b.id,bx+6,by+3);
+  });
+},50);
+addEventListener("resize",radarSize);
+
+/* NEW: Quantum Cipher & Tactical AI Assistant */
+$("btnEnc").onclick=()=>{
+  const txt=$("cipherIn").value||"NEXUS-9";
+  const enc=btoa(unescape(encodeURIComponent(txt))).split("").reverse().join("")+"."+hex(12).toUpperCase();
+  $("cipherOut").textContent="[AES-512-Q CIPHERTEXT]:\n0x"+hex(8)+"::"+enc;
+  chirp();
+};
+$("btnCrack").onclick=async()=>{
+  const out=$("cipherOut");
+  for(let i=0;i<8;i++){
+    out.textContent="[QUANTUM SOLVER] Testing state 0x"+hex(24)+" ... ("+((i+1)*12)+"%)";
+    beep(500+i*80,.05);
+    await sleep(110);
+  }
+  out.textContent="[DECRYPTED PLAINTEXT]:\n"+($("cipherIn").value||"ACCESS_KEY_9941_OMEGA");
+  beep(1250,.15,"sine");
+};
+
+const AI_REPLIES=[
+  "Target perimeter shows weak TLS 1.1 fallback on port 443. Recommend Quantum Packet Injection.",
+  "7-hop onion routing verified across Reykjavik, Zurich, and Tokyo relays. Zero trace leakage.",
+  "Biometric & neural core operating at 99.94% coherence. All defensive firewalls armed.",
+  "Generated polymorphic payload signature 0x"+hex(16)+" ready for deployment in ATTACK module.",
+  "Satellite telemetry confirms clear orbital uplink. Latency nominal at 11ms."
+];
+function askAI(){
+  const q=$("aiIn").value.trim();if(!q)return;
+  $("aiIn").value="";
+  add($("ailog"),"[OPERATOR]: "+q,"in");
+  setTimeout(()=>{
+    const rep=AI_REPLIES[rnd(0,AI_REPLIES.length-1)];
+    add($("ailog"),"[NEXUS-AI]: "+rep,"ok");
+    chirp();
+  },350);
+}
+$("aiSend").onclick=askAI;
+$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter")askAI()});
+
+/* System Monitor with Sparklines & Overclock */
+const M=["QUANTUM CPU","NEURAL RAM","UPLINK NET","TRACE RISK"],H=M.map(()=>Array(40).fill(30));
+let overclock=false;
+$("meters").innerHTML=M.map((m,i)=>'<div class="m"><div><span>'+m+'</span><span id="mv'+i+'">0%</span></div><canvas id="ms'+i+'" width="300" height="38"></canvas></div>').join("");
+$("boostBtn").onclick=()=>{
+  overclock=!overclock;
+  $("boostBtn").textContent=overclock?"NORMALIZE CLOCK":"OVERCLOCK QUANTUM CORE";
+  toast(overclock?"QUANTUM CORE OVERCLOCKED // 12.8 THz":"QUANTUM CORE NORMALIZED");
+  beep(overclock?1100:600,.15);
+};
+$("purgeBtn").onclick=()=>{$("slog").innerHTML="";add($("slog"),"[SYSTEM] All trace logs purged.","ok");beep(900,.1)};
+
+setInterval(()=>{
+  const c=css("--c");
+  M.forEach((m,i)=>{
+    const h=H[i];
+    const baseShift=overclock&&i<3?rnd(-6,20):rnd(-14,14);
+    h.push(Math.max(3,Math.min(99,h[h.length-1]+baseShift)));
+    h.shift();
+    $("mv"+i).textContent=h[39]+"%";
+    if($("sys").classList.contains("on")){
+      const x=$("ms"+i).getContext("2d");
+      x.clearRect(0,0,300,38);
+      x.strokeStyle=i===3?"#ff3860":c;
+      x.lineWidth=2;
+      x.beginPath();
+      h.forEach((v,j)=>x.lineTo(j*300/39,38-v*.36));
+      x.stroke();
+    }
+  });
+  if(Math.random()>.4){
+    add($("slog"),"["+new Date().toLocaleTimeString("en-GB")+"] "+["node "+ip()+" handshake OK","firewall probe blocked","proxy hop rotated","packet burst "+rnd(100,999)+" KB/s","encryption key rotated 0x"+hex(8)][rnd(0,4)],Math.random()>.8?"er":"dm");
+  }
+},900);
+
+/* Random Intrusion Alerts */
+let blockedCount=0;
+setInterval(()=>{
+  if($("main").style.display==="flex"&&Math.random()>.62){
+    blockedCount++;
+    $("tkBlk").textContent=blockedCount+" BLOCKED";
+    toast("INTRUSION ATTEMPT BLOCKED FROM "+ip());
+    beep(300,.1);
+  }
+},9000);
+
+/* Fullscreen Prank Screens */
+function glitch(){
+  document.documentElement.classList.add("gl");
+  beep(150,.4);vib([60,40,60]);
+  setTimeout(()=>document.documentElement.classList.remove("gl"),3000);
+}
+const fs=$("fs");let fsT=[],taps=0,tt;
+function fsClose(){
+  fsT.forEach(clearInterval);fsT=[];
+  fs.style.display="none";fs.innerHTML="";
+  try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
+}
+fs.onclick=()=>{
+  taps++;clearTimeout(tt);
+  tt=setTimeout(()=>taps=0,700);
+  if(taps>=3){taps=0;fsClose()}
+};
+function prank(k){
+  if(k==="gl"){glitch();return}
+  if(k==="grant"){say("Access granted");show("ACCESS GRANTED","",loot($("tgt").value||"UNKNOWN"));return}
+  const S=(bg,fg,h)=>{
+    fs.style.background=bg;fs.style.color=fg;
+    fs.innerHTML=h+'<div class="hint">triple-tap to exit</div>';
+    fs.style.display="flex";
+    try{fs.requestFullscreen()}catch(e){}
+  };
+  if(k==="alert"){
+    S("#1a0004","#ff3860",'<p class="big blink" style="animation:b .6s steps(2) infinite">SYSTEM BREACH</p><p class="sm">UNAUTHORIZED ACCESS DETECTED<br>ALL FILES ARE BEING COPIED<br>NEXUS-9 HAS TAKEN CONTROL</p>');
+    say("Warning. System breach detected.");
+    let f=0;fsT.push(setInterval(()=>{fs.style.background=f++%2?"#1a0004":"#4a0010";beep(f%2?700:500,.25);vib(80)},500));
+  }
+  if(k==="bsod"){
+    S("#0078d7","#fff",'<p class="big" style="font-size:clamp(60px,20vw,140px)">:(</p><p class="sm">Your device ran into a problem and needs to restart. We are just collecting some error info.<br><br><span id="bp">0</span>% complete<br><br>Stop code: CRITICAL_PROCESS_DIED</p>');
+    let p=0;fsT.push(setInterval(()=>{p=Math.min(100,p+rnd(1,4));$("bp").textContent=p},700));
+  }
+  if(k==="boom"){
+    S("#000","#ff3860",'<p class="sm">SELF DESTRUCT SEQUENCE ACTIVE</p><p class="big" id="bn">10</p><p class="sm">TRIPLE-TAP TO ABORT</p>');
+    say("Self destruct sequence initiated");
+    let n=10;fsT.push(setInterval(()=>{
+      n--;beep(600+(10-n)*60,.2);vib(60);
+      if(n>0)$("bn").textContent=n;
+      else{
+        fsT.forEach(clearInterval);fsT=[];
+        $("bn").textContent="BOOM";fs.style.background="#fff";fs.style.color="#000";
+        setTimeout(()=>{fsClose();show("JUST KIDDING","red","Your device is perfectly fine.\nTHIS WAS A PRANK.")},1200);
+      }
+    },1000));
+  }
+  if(k==="upd"){
+    S("#000","#fff",'<p class="sm" style="font-size:34px">&#9696;</p><p class="sm">Working on updates <span id="up">0</span>%<br>Do not turn off your device.</p>');
+    let p=0;fsT.push(setInterval(()=>{p=Math.min(99,p+(Math.random()>.7?1:0));$("up").textContent=p},900));
+  }
+  if(k==="trace"){
+    S("#040b18","#00f6ff",'<p class="big" style="color:#ff3860">FEDERAL CYBER TRACE</p><p class="sm">GPS TRIANGULATION LOCKED<br>IP: '+ip()+'<br>DISPATCHING INTERCEPT UNIT IN <span id="trc">15</span>s</p>');
+    say("Warning. Federal trace locked on your coordinates.");
+    let s=15;fsT.push(setInterval(()=>{s=Math.max(0,s-1);$("trc").textContent=s;beep(880,.1)},1000));
+  }
+  if(k==="emp"){
+    S("#000","#39ff88",'<p class="big">EMP PULSE</p><p class="sm">GRID POWER OFFLINE // BACKUP CELL 2%</p>');
+    beep(120,.6);vib([200,100,200]);
+  }
+}
+$("prk").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(b)prank(b.dataset.k)});
+
+/* Home Screen PWA Install Support */
+(function(){try{
+  const c=document.createElement("canvas");c.width=c.height=192;const x=c.getContext("2d");
+  x.fillStyle="#02070a";x.fillRect(0,0,192,192);x.strokeStyle="#00f6ff";x.lineWidth=8;x.strokeRect(14,14,164,164);
+  x.fillStyle="#00f6ff";x.font="bold 96px monospace";x.textAlign="center";x.textBaseline="middle";x.fillText("N9",96,100);
+  const icon=c.toDataURL("image/png"),a=document.createElement("link");a.rel="apple-touch-icon";a.href=icon;document.head.appendChild(a);
+  const m={name:"NEXUS-9 Cyber Core",short_name:"NEXUS-9",start_url:location.href.split("#")[0],display:"standalone",orientation:"portrait",background_color:"#02070a",theme_color:"#02070a",icons:[{src:icon,sizes:"192x192",type:"image/png"}]};
+  const l=document.createElement("link");l.rel="manifest";l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}));document.head.appendChild(l);
+}catch(e){}})();
+let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").style.display=""});
+$("inst").onclick=()=>{if(dp){dp.prompt();dp=null;$("inst").style.display="none"}};
+</script>
+</body>
+</html>
